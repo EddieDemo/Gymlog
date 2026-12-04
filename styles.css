@@ -24,6 +24,9 @@
   --invert-on: #0E0E0F;
   --dot: #55555A;
   --danger: #FF8A80;
+  --done: #6FDC9A;
+  --done-bg: #14261B;
+  --done-raised: #1E3427;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -50,6 +53,9 @@
   --invert-on: #FFFFFF;
   --dot: #B9B9B2;
   --danger: #B42318;
+  --done: #17703B;
+  --done-bg: #E8F5EC;
+  --done-raised: #D6EDDD;
   color-scheme: light;
 }
 
@@ -112,8 +118,16 @@ h2.section { font-size: 15px; font-weight: 600; margin: 0; }
 .progress { display: grid; gap: 4px; }
 .progress button { height: 22px; border: none; background: none; padding: 8px 0; display: block; }
 .progress button span { display: block; height: 6px; border-radius: 3px; background: var(--track); }
-.progress button.done span { background: var(--invert); }
-.progress button.current span { background: var(--accent-soft); }
+.progress button.current span { background: var(--accent-soft); height: 8px; margin-top: -1px; }
+.progress button.done span { background: var(--done); }
+.cardtop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.setcount { white-space: nowrap; }
+.card { transition: background-color 0.4s ease; }
+.card.done { background: var(--done-bg); }
+.card.done .tile:not(.pr) { background: var(--done-raised); }
+.card.done .setcount { color: var(--done); }
+.card.done .seg { background: var(--done-raised); }
+.lastline b { color: var(--text); font-weight: 600; }
 
 /* ============ Timer chip ============ */
 .timer {
@@ -245,7 +259,7 @@ textarea { min-height: 120px; font-family: ui-monospace, Menlo, monospace; font-
 
 /* Toast */
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top));
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom));
   background: var(--invert); color: var(--invert-on); padding: 12px 18px; border-radius: 14px; font-weight: 600; font-size: 15px;
   z-index: 20; max-width: calc(100% - 40px); text-align: center;
 }

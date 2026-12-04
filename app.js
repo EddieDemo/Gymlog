@@ -367,34 +367,42 @@
     // progress
     h += '<div class="progress" style="grid-template-columns:repeat(' + sess.ex.length + ',minmax(0,1fr))">';
     sess.ex.forEach(function (e, i) {
-      var done = S.sets.some(function (s) { return s.d === a.d && s.s === a.label && s.ex === e; });
-      var cls = i === a.exIdx ? 'current' : done ? 'done' : '';
+      var n = S.sets.filter(function (s) { return s.d === a.d && s.s === a.label && s.ex === e; }).length;
+      var cls = (n >= EX[e].sets ? 'done' : '') + (i === a.exIdx ? ' current' : '');
       h += '<button class="' + cls + '" data-act="goto" data-i="' + i + '" aria-label="' + esc(EX[e].name) + '"><span></span></button>';
     });
     h += '</div>';
 
     // exercise card
-    h += '<section class="card"><div class="head-text" style="gap:4px">';
-    h += '<span class="kicker">Exercise ' + (a.exIdx + 1) + ' of ' + sess.ex.length + '</span>';
+    var setsDone = mine.length >= def.sets;
+    h += '<section class="card' + (setsDone ? ' done' : '') + '"><div class="head-text" style="gap:4px">';
+    h += '<div class="cardtop"><span class="kicker">Exercise ' + (a.exIdx + 1) + ' of ' + sess.ex.length + '</span><span class="kicker setcount">' + mine.length + ' of ' + def.sets + ' sets</span></div>';
     h += '<h2 class="exname">' + esc(def.name) + '</h2>';
     h += '<span class="meta">' + def.sets + ' sets · ' + (def.kind === 'bw' ? 'build to ' + def.sets + ' × ' + def.hi : def.lo + '–' + def.hi + ' reps') + ' · ' + restLabel(def.rest) + ' rest' + (def.fail ? ' · failure OK' : '') + '</span>';
     h += '</div>';
 
     // tiles
     h += '<div class="grid2">';
-    h += '<div class="tile"><span class="k">Last time</span><span class="v num">' + lastSummary(ex, last) + '</span>' + (last ? '<span class="s">' + fmtDay(last.d) + ' · ' + esc(last.s) + '</span>' : '') + '</div>';
+    var setIdx = mine.length, lastSet = last && !last.sets[0].t ? last.sets[setIdx] : null;
+    var lastV, lastS = last ? fmtDay(last.d) + ' \u00b7 ' + esc(last.s) : '';
+    if (!last) lastV = 'New';
+    else if (last.sets[0].t) lastV = totalReps(last) + ' total';
+    else if (lastSet) lastV = def.kind === 'bw' ? (lastSet.w ? '+' + fw(lastSet.w) + ' \u00d7 ' : '') + lastSet.r + ' reps' : fw(lastSet.w) + ' \u00d7 ' + lastSet.r;
+    else { lastV = '\u2013'; lastS = 'No set ' + (setIdx + 1) + ' last time'; }
+    var lastK = last && !last.sets[0].t ? 'Last time \u00b7 Set ' + (setIdx + 1) : 'Last time';
+    h += '<div class="tile"><span class="k">' + lastK + '</span><span class="v num">' + lastV + '</span>' + (lastS ? '<span class="s">' + lastS + '</span>' : '') + '</div>';
     if (def.kind === 'bw') {
       var lt = totalReps(last); var nowT = mine.reduce(function (acc, s) { return acc + s.r; }, 0);
       h += '<div class="tile pr"><span class="k">Beat total reps</span><span class="v num">' + (lt ? lt + 1 + '+' : '–') + '</span><span class="s">So far: ' + nowT + '</span></div>';
     } else {
       var need = prRepsNeeded(best, draft.w);
-      h += '<div class="tile pr"><span class="k">PR at ' + fw(draft.w) + ' kg</span><span class="v num">' + (need ? need + ' rep' + (need > 1 ? 's' : '') : 'Any reps') + '</span><span class="s">Best e1RM ' + (best ? fw(r1(best)) : '–') + '</span></div>';
+      h += '<div class="tile pr"><span class="k" id="pr-k">PR at ' + fw(draft.w) + ' kg</span><span class="v num" id="pr-v">' + prNeedText(need) + '</span><span class="s">Best e1RM ' + (best ? fw(r1(best)) : '–') + '</span></div>';
     }
     h += '</div>';
-    if (last && last.sets.length > 1) h += '<div class="lastline">Last sets: <span class="num">' + last.sets.map(function (s) { return fw(s.w) + '×' + s.r; }).join(', ') + '</span></div>';
+    if (last && last.sets.length > 1) h += '<div class="lastline">Last session: <span class="num">' + last.sets.map(function (s, i) { var txt = (def.kind === 'bw' ? (s.w ? '+' + fw(s.w) + '\u00d7' : '') + s.r : fw(s.w) + '\u00d7' + s.r); return i === setIdx ? '<b>' + txt + '</b>' : txt; }).join(', ') + '</span></div>';
 
     if (def.kind === 'bar') {
-      h += '<div class="note">' + I.bar + '<span>' + esc(platesText(ex, draft.w)) + '</span></div>';
+      h += '<div class="note">' + I.bar + '<span id="plates">' + esc(platesText(ex, draft.w)) + '</span></div>';
       if (def.bars.length > 1) {
         var cur = S.settings.bars[ex];
         h += '<div class="row"><span class="muted" style="font-size:14px">Bar</span><div class="seg">' + def.bars.map(function (b) { return '<button data-act="bar" data-b="' + b + '" aria-pressed="' + (cur === b) + '">' + fw(b) + ' kg</button>'; }).join('') + '</div></div>';
@@ -445,6 +453,7 @@
     else h += '<div class="row" style="justify-content:flex-end"><button class="linkish" data-act="discard" style="color:var(--danger)">Discard session</button></div>';
     return h;
   }
+  function prNeedText(need) { return need ? need + ' rep' + (need > 1 ? 's' : '') : 'Any reps'; }
   function restLabel(s) { return s % 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s / 60 + ' min'; }
   function lastSummary(ex, g) {
     if (!g) return 'New';
@@ -688,7 +697,7 @@
     h += '<section class="card tight"><h2 class="section">Google Sheets sync</h2><p class="muted" style="margin:0;font-size:14px">Coming in the next version: every entry saved straight to your sheet as well.</p></section>';
 
     h += '<button class="linkish" style="color:var(--danger);align-self:flex-start" data-act="reset">Reset all data</button>';
-    h += '<p class="muted" style="font-size:12px;margin:0">Gym Log v0.1</p>';
+    h += '<p class="muted" style="font-size:12px;margin:0">Gym Log v0.2</p>';
     return h;
   }
   function smallNum(label, key, v) {
@@ -713,13 +722,27 @@
   // Actions
   // =========================================================================
   function curEx() { var a = S.active; return SESSIONS[a.l].ex[a.exIdx]; }
-  function ensureDraft(ex) {
-    var a = S.active; if (a.draft[ex]) return;
-    var mine = S.sets.filter(function (s) { return s.d === a.d && s.s === a.label && s.ex === ex; }).sort(function (x, y) { return x.i - y.i; });
-    if (mine.length) { var l = mine[mine.length - 1]; a.draft[ex] = { w: l.w, r: l.r, band: l.band || '' }; return; }
-    var sg = suggestion(ex), last = lastGroup(ex);
-    a.draft[ex] = { w: sg.w, r: sg.r, band: last && last.sets[0].band ? last.sets[0].band : (EX[ex].kind === 'bw' ? 'Green' : '') };
+  function mySets(ex) {
+    var a = S.active;
+    return S.sets.filter(function (s) { return s.d === a.d && s.s === a.label && s.ex === ex; }).sort(function (x, y) { return x.i - y.i; });
   }
+  // Pre-fill for the next set: set 1 uses the progression suggestion; later sets aim to beat
+  // last session's matching set; with no match, repeat the set just logged.
+  function draftFor(ex) {
+    var def = EX[ex], mine = mySets(ex), idx = mine.length, last = lastGroup(ex);
+    var prev = mine[mine.length - 1];
+    var band = prev && prev.band ? prev.band : last && last.sets[0].band ? last.sets[0].band : (def.kind === 'bw' ? 'Green' : '');
+    if (idx === 0) { var sg = suggestion(ex); return { w: sg.w, r: sg.r, band: band }; }
+    var m = last && !last.sets[0].t ? last.sets[idx] : null;
+    if (m) {
+      if (def.kind === 'bw') return { w: m.w, r: m.r + 1, band: band };
+      var w = m.r >= def.hi ? m.w + def.step : m.w;
+      var need = prRepsNeeded(e1(m.w, m.r), w) || m.r + 1;
+      return { w: w, r: Math.min(def.hi + 2, Math.max(def.lo, need)), band: band };
+    }
+    return { w: prev.w, r: prev.r, band: band };
+  }
+  function ensureDraft(ex) { var a = S.active; if (!a.draft[ex]) a.draft[ex] = draftFor(ex); }
   function startRest(ex) { S.active.restEnd = Date.now() + EX[ex].rest * 1000; S.active.fired = false; }
 
   var actions = {
@@ -748,14 +771,16 @@
       var rec = { id: uid(), d: a.d, s: a.label, ex: ex, w: w, r: d.r, i: count };
       if (EX[ex].kind === 'bw' && d.band) rec.band = d.band;
       S.sets.push(rec);
+      a.draft[ex] = draftFor(ex);
       startRest(ex); requestWake(); save(); render();
       if (EX[ex].kind !== 'bw' && before && e1(w, d.r) > before + 1e-9) toast('New PR · e1RM ' + fw(r1(e1(w, d.r))) + ' kg');
-      else toast('Set logged · rest ' + restLabel(EX[ex].rest));
+
     },
     delset: function (el) {
       var id = +el.dataset.id; S.sets = S.sets.filter(function (s) { return s.id !== id; });
       var a = S.active, ex = curEx(), i = 0;
       S.sets.filter(function (s) { return s.d === a.d && s.s === a.label && s.ex === ex; }).sort(function (x, y) { return x.i - y.i; }).forEach(function (s) { s.i = i++; });
+      a.draft[ex] = draftFor(ex);
       save(); render();
     },
     timer: function () {
@@ -880,13 +905,18 @@
       if (k === 'band') d.band = el.value.slice(0, 30);
       else { var v = num(el.value); if (v != null) d[k] = k === 'r' ? Math.round(v) : v; }
       var live = document.getElementById('live'); if (live) live.innerHTML = liveHTML(ex, d, bestE1(ex));
+      if (k === 'w') {
+        var pk = document.getElementById('pr-k'), pv = document.getElementById('pr-v'), pl = document.getElementById('plates');
+        if (pk) pk.textContent = 'PR at ' + fw(d.w) + ' kg';
+        if (pv) pv.textContent = prNeedText(prRepsNeeded(bestE1(ex), d.w));
+        if (pl) pl.textContent = platesText(ex, d.w);
+      }
       save();
     } else if (k === 'nextN') { var n = parseInt(el.value, 10); if (n > 0) { S.next.n = n; save(); } }
   });
   app.addEventListener('change', function (e) {
     var el = e.target, k = el.dataset.input; if (!k) return;
-    if (k === 'w' || k === 'r') { render(); }
-    else if (k === 'liftsel') { if (el.value) { S.ui.lift = el.value; save(); render(); } }
+    if (k === 'liftsel') { if (el.value) { S.ui.lift = el.value; save(); render(); } }
     else if (k.indexOf('set-') === 0) { var v = num(el.value); if (v != null) { S.settings[k.slice(4)] = v; save(); toast('Saved'); } }
     else if (k === 'milestones') { S.settings.milestones = el.value.split(/[,\s]+/).map(num).filter(function (x) { return x; }); save(); toast('Saved'); }
     else if (k === 'nextN') render();
