@@ -1,6 +1,6 @@
 // Gym Log service worker: network first (so updates show straight away),
 // falling back to the cached copy when you're offline in the gym.
-const CACHE = 'gymlog-v2';
+const CACHE = 'gymlog-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
